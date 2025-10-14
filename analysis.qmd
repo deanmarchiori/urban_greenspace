@@ -1,0 +1,71 @@
+---
+title: "Analysis"
+format: html
+---
+
+```{r}
+library(targets)
+library(RColorBrewer)
+library(lidR)
+library(rayshader)
+library(basemaps)
+library(sf)
+library(mapview)
+library(tidyverse)
+
+tar_load(selected_suburb)
+tar_load(metrics)
+tar_load(greenspace)
+tar_load(crowns)
+tar_load(lidar_raw)
+```
+
+## Stats  
+
+```{r}
+metrics |> 
+  st_drop_geometry() |> 
+  summarise(tree_count = mean(tree_count),
+            greenspace_count = mean(greenspace_count),
+            canopy_cover_threshold = mean(canopy_cover_threshold),
+            all_rules_met = mean(score == 3)
+            ) |> 
+  t() |> 
+  knitr::kable(digits = 2)
+
+```
+
+
+
+## Interactive Map 
+
+```{r}
+crowns_clipped <- crowns |> 
+  st_intersection(st_buffer(selected_suburb, dist = 100))
+
+mapview(
+  selected_suburb,
+  alpha.regions = 0,
+  color = "red",
+  lwd = 2,
+  layer.name = "Suburb"
+) +
+  mapview(
+    metrics,
+    zcol = "score",
+    col.regions = c("#e34a33", "#fec44f", "#31a354"),
+    layer.name = "Urban Forestry Score"
+  ) +
+  mapview(metrics,
+          col.regions = c("grey20"),
+          layer.name = "buildings") +
+  mapview(greenspace, col.region = "#addd8e") +
+  mapview(
+    crowns_clipped,
+    zcol = "Z",
+    legend = FALSE,
+    alpha.regions = 0.3,
+    color.regions = brewer.pal(9, "Greens")
+  ) 
+
+```
